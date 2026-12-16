@@ -1,6 +1,6 @@
 import React from 'react'
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react'
-import { DoctorAssessment } from './DoctorAssessment'
+import { DoctorAssessment, type Override } from './DoctorAssessment'
 import { TEXTS } from '../../constants/texts'
 import { Button } from '../ui/Button'
 import { StatusBadge } from '../ui/StatusBadge'
@@ -14,6 +14,8 @@ interface RecistPanelProps {
   sld: TimepointSummaryBundle['sld']
   recist: TimepointSummaryBundle['recist']
   timepointStatus: TimepointStatus
+  override: Override | null
+  onOverride: (override: Override | null) => void
   canConfirm: boolean
   isConfirming: boolean
   blockingIssues: SummaryBlockingIssue[]
@@ -45,6 +47,8 @@ export function RecistPanel({
   sld,
   recist,
   timepointStatus,
+  override,
+  onOverride,
   canConfirm,
   isConfirming,
   blockingIssues,
@@ -102,15 +106,31 @@ export function RecistPanel({
 
         {/* Neutral clinical RECIST 1.1 evaluation box */}
         <div className="rounded-lg border border-brand-accent/30 bg-surface-page p-3 text-brand-dark">
-          <div className="flex items-center gap-2">
-            {overallEval && (
-              <span className="inline-flex shrink-0 items-center rounded bg-brand-primary px-1.5 py-0.5 text-xs font-bold text-white">
-                {t.evaluations[overallEval]}
-              </span>
-            )}
-            <div className="text-xs font-semibold lg:text-sm">{recist.headline}</div>
-          </div>
-          <p className="mt-1.5 text-xs leading-snug text-text-muted">{recist.rationale}</p>
+          {override?.mode === 'applied' ? (
+            <dl className="grid grid-cols-2 divide-x divide-brand-accent/40 text-xs">
+              <div>
+                <dt className="font-semibold">Ocena końcowa</dt>
+                <dd className="text-base font-bold">{t.evaluations[override.decision.evaluation]}</dd>
+                <dd>Ocena lekarza</dd>
+              </div>
+              <div className="pl-3 text-text-muted">
+                <dt>Kalkulator RECIST</dt>
+                <dd className="text-base font-semibold">{overallEval ? t.evaluations[overallEval] : '—'}</dd>
+              </div>
+            </dl>
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                {overallEval && (
+                  <span className="inline-flex shrink-0 items-center rounded bg-brand-primary px-1.5 py-0.5 text-xs font-bold text-surface-card">
+                    {t.evaluations[overallEval]}
+                  </span>
+                )}
+                <div className="text-xs font-semibold lg:text-sm">{recist.headline}</div>
+              </div>
+              <p className="mt-1.5 text-xs leading-snug text-text-muted">{recist.rationale}</p>
+            </>
+          )}
         </div>
 
         {/* Criteria breakdown */}
@@ -160,7 +180,9 @@ export function RecistPanel({
           )}
         </dl>
 
-        <DoctorAssessment />
+        {(override || (!isApproved && overallEval)) && (
+          <DoctorAssessment value={override} onChange={onOverride} disabled={isConfirming} />
+        )}
 
         {/* Workflow-only alert when clinician verification is required before confirming */}
         {blockingIssues.length > 0 && (
@@ -195,7 +217,11 @@ export function RecistPanel({
 
       {/* Action footer: full-width confirm/add buttons, or split delete + edit/save controls */}
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-t border-brand-accent/20 bg-surface-page/40 px-4">
-        {!isApproved ? (
+        {override ? (
+          <p role="status" className="text-xs font-medium leading-normal text-brand-primary-strong">
+            Tylko w tym widoku. Badanie nie zostanie zatwierdzone w systemie.
+          </p>
+        ) : !isApproved ? (
           <Button
             variant="primary"
             size="sm"

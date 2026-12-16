@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { SummaryHeader } from '../components/summary/SummaryHeader'
 import { LesionTable } from '../components/summary/LesionTable'
 import { RecistPanel } from '../components/summary/RecistPanel'
+import type { Override } from '../components/summary/DoctorAssessment'
 import { confirmTimepointSummary, fetchTimepointSummary } from '../services/summary'
 
 export function SummaryView() {
@@ -24,6 +25,7 @@ function StudySummary({ timepointId }: { timepointId: string }) {
     mutate,
     isValidating
   } = useSWR(['summary', timepointId], () => fetchTimepointSummary(timepointId))
+  const [override, setOverride] = useState<Override | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState('')
@@ -43,7 +45,7 @@ function StudySummary({ timepointId }: { timepointId: string }) {
       </main>
     )
   async function approve() {
-    if (!summary?.canConfirm || saving || isValidating) return
+    if (override || !summary?.canConfirm || saving || isValidating) return
     setConfirm(false)
     setSaving(true)
     setFailure('')
@@ -82,7 +84,9 @@ function StudySummary({ timepointId }: { timepointId: string }) {
           sld={summary.sld}
           recist={summary.recist}
           timepointStatus={summary.timepoint.status}
-          canConfirm={summary.canConfirm && !isValidating && !saving}
+          override={override}
+          onOverride={setOverride}
+          canConfirm={!override && summary.canConfirm && !isValidating && !saving}
           isConfirming={saving}
           blockingIssues={summary.blockingIssues}
           onRequestConfirm={() => setConfirm(true)}
@@ -90,9 +94,9 @@ function StudySummary({ timepointId }: { timepointId: string }) {
         />
       </div>
       <ConfirmDialog
-        open={confirm}
+        open={confirm && !override}
         title={copy.title}
-        description="Zapisany zostanie wynik kalkulatora RECIST i status badania. Osobna ocena lekarza nie zostanie zapisana."
+        description={summary.timepoint.isBaseline ? 'Badanie wyjściowe zostanie zatwierdzone.' : 'Zapisany zostanie wynik kalkulatora RECIST i status badania.'}
         confirmLabel={copy.confirmLabel}
         cancelLabel={copy.cancelLabel}
         confirmVariant="primary"
