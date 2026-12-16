@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import uvicorn
-from starlette.responses import FileResponse
+from starlette.responses import FileResponse, Response
 from starlette.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +28,15 @@ def main():
     assets = StaticFiles(directory=ROOT / 'assets')
 
     async def serve(scope, receive, send):
+        if scope['type'] == 'http':
+            headers = dict(scope['headers'])
+            host = f'127.0.0.1:{args.port}'.encode()
+            origin = headers.get(b'origin')
+            if (headers.get(b'host') != host or b'forwarded' in headers or
+                    b'x-forwarded-for' in headers or b'x-forwarded-host' in headers or
+                    (origin and origin != b'http://' + host) or
+                    headers.get(b'sec-fetch-site') not in (None, b'none', b'same-origin')):
+                return await Response(status_code=403)(scope, receive, send)
         path = scope.get('path', '')
         if scope['type'] == 'http' and path == '/':
             return await FileResponse(ROOT / 'index.html', headers={'Cache-Control': 'no-store'})(scope, receive, send)

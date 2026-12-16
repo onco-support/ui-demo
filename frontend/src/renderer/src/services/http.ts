@@ -14,6 +14,10 @@ export async function request<T>(path: string, method = 'GET', data?: unknown): 
   }).catch(() => {
     throw new Error('Brak połączenia z API. Sprawdź serwer i odśwież widok.')
   })
+  if (response.status === 401 && response.headers.get('X-Onco-Session') === 'expired') {
+    window.location.replace('/login')
+    throw new Error('Sesja wygasła. Zaloguj się ponownie.')
+  }
   if (response.status === 204) return undefined as T
   const body = await response.json().catch(() => null)
   if (!response.ok || body === null) {

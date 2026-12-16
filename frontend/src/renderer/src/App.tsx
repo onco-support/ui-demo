@@ -9,7 +9,7 @@ export default function App(): React.JSX.Element {
   return (
     <SWRConfig value={{ shouldRetryOnError: false, revalidateOnFocus: false, dedupingInterval: 0 }}>
       <HashRouter>
-        <div className="flex h-screen bg-surface-page text-text-primary">
+        <div className="flex h-full bg-surface-page text-text-primary">
           <div className="flex-1 overflow-auto">
             <Routes>
               <Route path={ROUTES.dashboard} element={<DashboardView />} />

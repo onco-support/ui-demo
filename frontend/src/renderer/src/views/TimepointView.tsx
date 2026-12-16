@@ -53,7 +53,7 @@ export function TimepointView(): React.JSX.Element {
   })
   if (isLoading) {
     return (
-      <main className="flex h-screen items-center justify-center bg-surface-page p-6 text-sm text-text-muted">
+      <main className="flex h-full items-center justify-center bg-surface-page p-6 text-sm text-text-muted">
         {t.loadingTimepoint}
       </main>
     )
@@ -61,7 +61,7 @@ export function TimepointView(): React.JSX.Element {
 
   if (error || !bundle) {
     return (
-      <main className="flex h-screen flex-col items-center justify-center gap-3 bg-surface-page p-6 text-center">
+      <main className="flex h-full flex-col items-center justify-center gap-3 bg-surface-page p-6 text-center">
         <h1 className="text-base font-semibold text-text-primary">
           {error?.message || t.notFound.title} (<span>{timepointId}</span>)
         </h1>
@@ -494,7 +494,7 @@ function TimepointContent({
     <main
       inert={busy}
       aria-busy={busy}
-      className="mx-auto flex h-screen w-full max-w-[1600px] flex-col gap-3 overflow-hidden p-4 text-text-primary"
+      className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-3 overflow-hidden p-4 text-text-primary"
     >
       {failure && (
         <div

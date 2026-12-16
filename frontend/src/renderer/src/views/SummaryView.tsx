@@ -33,7 +33,7 @@ function StudySummary({ timepointId }: { timepointId: string }) {
     navigate(ROUTES.timepointById(timepointId), { state: { focusObservationId } })
   if (error || !summary)
     return (
-      <main className="flex h-screen flex-col items-center justify-center gap-3">
+      <main className="flex h-full flex-col items-center justify-center gap-3">
         {error ? (
           <>
             <p role="alert">{error.message}</p>
@@ -60,7 +60,7 @@ function StudySummary({ timepointId }: { timepointId: string }) {
   }
   const copy = t.recistCard.confirmDialog
   return (
-    <main className="mx-auto flex h-screen w-full max-w-[1600px] flex-col gap-3 overflow-hidden p-4 text-text-primary">
+    <main className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-3 overflow-hidden p-4 text-text-primary">
       <SummaryHeader
         patient={summary.patient}
         treatment={summary.treatment}

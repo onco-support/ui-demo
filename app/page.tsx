@@ -1,9 +1,10 @@
-'use client'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { adminSession } from '@/lib/auth'
+import { ClinicalWorkspace } from './clinical-workspace'
 
-import dynamic from 'next/dynamic'
-
-const OncoSupport = dynamic(() => import('@/frontend/src/renderer/src/App'), { ssr: false })
-
-export default function Page() {
-  return <OncoSupport />
+export default async function Page() {
+  const session = await adminSession(await headers())
+  if (!session) redirect('/login')
+  return <ClinicalWorkspace expiresAt={session.expiresAt.getTime()} />
 }

@@ -124,9 +124,9 @@ export function DashboardView(): React.JSX.Element {
   }
 
   return (
-    <main className="mx-auto flex h-screen w-full max-w-7xl flex-col gap-3 overflow-hidden p-4">
+    <main className="mx-auto flex h-full w-full max-w-7xl flex-col gap-3 overflow-hidden p-4">
       {/* Top control bar: patient search form + 2x2 status filter cards */}
-      <section className="grid shrink-0 grid-cols-[minmax(300px,5fr)_7fr] gap-3">
+      <section className="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-[minmax(300px,5fr)_7fr]">
         <form
           onSubmit={handleSearchSubmit}
           className="flex min-w-0 flex-col justify-between rounded-xl border border-brand-accent/25 bg-surface-card p-4"
@@ -221,7 +221,7 @@ export function DashboardView(): React.JSX.Element {
         >
           {error ? (
             <p role="alert" className="p-6 text-center text-sm">
-              {error.message} Sprawdź, czy działa lokalny backend, i kliknij Odśwież.
+              {error.message}
             </p>
           ) : isLoading && timepoints.length === 0 ? (
             <div className="px-6 py-12 text-center text-sm text-text-muted">
