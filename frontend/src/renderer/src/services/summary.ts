@@ -1,4 +1,5 @@
-import { axis, evaluate, studyPath, timeline, type Measurement, type Assessment } from './api'
+import { axis, evaluate, indexedReport, studyPath, timeline, type Measurement, type Assessment } from './api'
+import { orderByFirstQuote } from './quotes'
 import { request } from './http'
 import type { TimepointSummaryBundle as Summary, SummaryBlockingIssue } from '../types/timepoint'
 
@@ -45,6 +46,12 @@ export async function fetchTimepointSummary(key: string): Promise<Summary> {
   const studies = await timeline(treatment.id)
   const i = studies.findIndex((t) => t.id === key)
   if (i < 0) throw new Error('Nie znaleziono badania.')
+  const active = studies[i]
+  const { index } = await indexedReport(active)
+  const positions = active.lesionAssessments.map(({ lesionId, sourceSpans }) => ({
+    lesionId,
+    sourceSpans: sourceSpans.flatMap((q) => index.decode(q, lesionId) ?? [])
+  }))
   const baseline = studies.find((t) => t.id === treatment.baselineTimepointId)
   const nadir = studies
     .slice(0, i + 1)
@@ -91,7 +98,7 @@ export async function fetchTimepointSummary(key: string): Promise<Summary> {
         ? 'Punkt odniesienia dla kolejnych badań.'
         : 'Wynik RECIST 1.1 z API na podstawie zapisanych obserwacji.'
     },
-    lesions: lesions.map((l) => {
+    lesions: orderByFirstQuote(lesions, positions).map((l) => {
       function display(v: Measurement | null) {
         if (!v) return null
         if (v.notEvaluated) return 'NE'

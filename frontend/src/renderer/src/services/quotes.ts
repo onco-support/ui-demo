@@ -1,4 +1,24 @@
-import type { SourceSpan } from '../types/observation'
+import type { ObservationType, SourceSpan } from '../types/observation'
+
+export function orderByFirstQuote<T extends { lesionId: string; type: ObservationType }>(
+  rows: T[],
+  observations: { lesionId: string; sourceSpans: Pick<SourceSpan, 'startOffset'>[] }[]
+): T[] {
+  const starts = new Map<string, number>()
+  for (const { lesionId, sourceSpans } of observations) {
+    for (const { startOffset } of sourceSpans) {
+      starts.set(lesionId, Math.min(starts.get(lesionId) ?? Infinity, startOffset))
+    }
+  }
+  const section = { target: 0, nontarget: 1, new: 2 }
+  return [...rows].sort((a, b) => {
+    if (a.type !== b.type) return section[a.type] - section[b.type]
+    if (a.type === 'new') return 0
+    const left = starts.get(a.lesionId) ?? Infinity
+    const right = starts.get(b.lesionId) ?? Infinity
+    return left === right ? a.lesionId.localeCompare(b.lesionId) : left - right
+  })
+}
 
 export type Quote = {
   startLine: number
@@ -22,6 +42,7 @@ export function reportIndex(text: string) {
     if (!start || !end || end.end <= start.start) return null
     const excerpt = text.slice(start.start, end.end)
     const local = q.text ? excerpt.indexOf(q.text) : -1
+    if (q.text && !q.text.trim()) return null
     if (q.text && local >= 0 && excerpt.lastIndexOf(q.text) === local) {
       const startOffset = start.start + local
       return { id, startOffset, endOffset: startOffset + q.text.length }

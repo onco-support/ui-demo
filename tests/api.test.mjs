@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { reportIndex } from '../frontend/src/renderer/src/services/quotes.ts'
+import { orderByFirstQuote, reportIndex } from '../frontend/src/renderer/src/services/quotes.ts'
 import { request } from '../frontend/src/renderer/src/services/http.ts'
 
 test('5 words per virtual row, including mixed whitespace and repeated words', () => {
@@ -31,6 +31,19 @@ test('history keeps three words per side and exact emphasis even inside a token'
   assert.deepEqual(index.context({ id: 'last', startOffset: text.indexOf('14'), endOffset: text.length }), {
     before: '… a w IV ', quote: '14mm.', after: ''
   })
+})
+
+test('study and summary keep sections, use the earliest mention, and place unquoted rows last', () => {
+  const rows = [
+    ['B', 'target', [17]], ['C', 'target', []], ['F', 'nontarget', []],
+    ['E', 'nontarget', [31]], ['D', 'nontarget', [0]], ['A', 'target', [55, 10]]
+  ].map(([lesionId, type, offsets]) => ({ lesionId, type, sourceSpans: offsets.map(startOffset => ({ startOffset })) }))
+  for (const input of [rows, [...rows].reverse()]) {
+    const result = orderByFirstQuote(input, rows)
+    assert.equal(result.map(row => row.lesionId).join(''), 'ABCDEF')
+    assert.equal(result[0].sourceSpans[0].startOffset, 55)
+  }
+  assert.equal(rows[0].lesionId, 'B')
 })
 
 test('both branch-24 validation envelopes reject the save with Polish errors', async (t) => {

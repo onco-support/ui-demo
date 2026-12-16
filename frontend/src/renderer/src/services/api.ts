@@ -16,7 +16,7 @@ import type {
 } from '../types/timepoint'
 import { RECIST } from '../constants/recist'
 import { id, request } from './http'
-import { reportIndex, type Quote } from './quotes'
+import { orderByFirstQuote, reportIndex, type Quote } from './quotes'
 
 export type DashboardStatusCounts = Record<DashboardFilterStatus, number>
 type Row = {
@@ -122,6 +122,14 @@ export const axis = (a: Measurement, node: boolean) =>
 const presence = (a: Measurement) =>
   a.notEvaluated || a.isPresent === null ? 'not_evaluated' : a.isPresent ? 'present' : 'absent'
 
+export async function indexedReport(study: Study) {
+  const report = await request<RadiologyReportMeta & { timepointId: string }>(
+    `/reports/${id(study.reportId)}`
+  )
+  if (report.timepointId !== study.id) throw new Error('Opis nie odpowiada badaniu.')
+  return { ...report, index: reportIndex(report.sourceText) }
+}
+
 export async function fetchTimepointBundle(key: string): Promise<TimepointBundle> {
   const ref = await request<Study>(studyPath(key))
   const [treatment, studies] = await Promise.all([
@@ -138,11 +146,7 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
     Promise.all(
       studies.map(async (t) => {
         if (t.id !== key && !t.lesionAssessments.some((a) => a.sourceSpans.length)) return null
-        const r = await request<RadiologyReportMeta & { timepointId: string }>(
-          `/reports/${id(t.reportId)}`
-        )
-        if (r.timepointId !== t.id) throw new Error('Opis nie odpowiada badaniu.')
-        return { ...r, index: reportIndex(r.sourceText) }
+        return indexedReport(t)
       })
     )
   ])
@@ -193,8 +197,7 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
       const index = reports[j]?.index
       const excerpts = point.sourceSpans.map((q, k) => {
         const span = index?.decode(q, `${a.lesionId}:${j}:${k}`)
-        if (!index || !span || !reports[j]!.sourceText.slice(span.startOffset, span.endOffset).trim())
-          return null
+        if (!index || !span) return null
         // Branch 24 sends main_quote first. Never promote a side quote if decoding the main one fails.
         if (j === idx) sourceSpans.push({ ...span, isMain: k === 0 })
         return index.context(span)
@@ -230,7 +233,7 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
     selectedTreatmentId: treatment.id,
     timepoints,
     activeTimepoint: timepoints[idx],
-    observations,
+    observations: orderByFirstQuote(observations, observations),
     reportMeta: {
       id: report.id,
       title: report.title || timepoints[idx].code,

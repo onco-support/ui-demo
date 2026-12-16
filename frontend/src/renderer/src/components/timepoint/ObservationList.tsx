@@ -124,7 +124,7 @@ export function ObservationList({
             </span>
           </button>
         ) : (
-          <span className="px-1 text-xs font-medium text-text-muted">
+          <span className="text-xs font-medium text-text-muted lg:px-1">
             {!isAiWorking ? `${t.filterAll} (${observations.length})` : ''}
           </span>
         )}
@@ -221,7 +221,7 @@ export function ObservationList({
                             }`}
                           >
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="min-w-0 truncate text-sm font-semibold text-text-primary">
+                              <span className="min-w-0 wrap-anywhere text-sm font-semibold text-text-primary">
                                 {obs.name || t.untitled}
                               </span>
 
@@ -277,7 +277,7 @@ export function ObservationList({
                 : 'border-brand-accent/35 bg-surface-card text-text-muted hover:border-brand-primary hover:text-text-primary'
             }`}
           >
-            <span className="truncate">{t.unequivocalProgressionLabel}</span>
+            <span className="text-left leading-tight">{t.unequivocalProgressionLabel}</span>
             <span
               aria-hidden="true"
               className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
