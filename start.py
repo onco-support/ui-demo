@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Otwórz gotowy frontend Onco Support w Electronie (Linux, Python 3)."""
+"""Otwórz Onco Support w Electronie (Linux, Python 3). Domyślnie: zdalne demo HTTP, tylko dane syntetyczne."""
 import argparse
 import hashlib
 import os
@@ -57,7 +57,7 @@ def electron_binary():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     api = parser.add_mutually_exclusive_group()
-    api.add_argument('port', nargs='?', type=int, help='Port lokalnego Uvicorna (domyślnie 8000)')
+    api.add_argument('port', nargs='?', type=int, help='Port lokalnego Uvicorna zamiast serwera demo, np. 8000')
     api.add_argument('--api', help='Adres serwera API bez ścieżki, np. https://api.example.org')
     args = parser.parse_args()
     if args.port is not None and not 1 <= args.port <= 65535:

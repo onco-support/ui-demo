@@ -17,12 +17,15 @@ protocol.registerSchemesAsPrivileged([{
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
 }])
 
+const demoOrigin = 'http://74.152.67.216'
+
 function apiOrigin() {
-  const url = new URL(process.env.ONCO_API_URL || 'http://127.0.0.1:8000')
+  const url = new URL(process.env.ONCO_API_URL || demoOrigin)
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-  if ((url.protocol !== 'https:' && !(loopback && url.protocol === 'http:')) ||
+  const allowedHttp = url.protocol === 'http:' && (loopback || url.origin === demoOrigin)
+  if ((url.protocol !== 'https:' && !allowedHttp) ||
       url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('Podaj adres HTTPS lub lokalny adres HTTP bez ścieżki.')
+    throw new Error('Podaj adres bez ścieżki. HTTP jest dozwolone tylko lokalnie i dla serwera demonstracyjnego.')
   }
   return url.origin
 }
@@ -85,6 +88,10 @@ app.whenReady().then(async () => {
     title: 'Onco Support', width: 1440, height: 900, show: false, autoHideMenuBar: true,
     webPreferences: { session: local, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false }
   })
+  if (api === demoOrigin) {
+    window.setTitle('Onco Support — DEMO HTTP — tylko dane syntetyczne')
+    window.on('page-title-updated', event => event.preventDefault())
+  }
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', event => event.preventDefault())
   window.once('ready-to-show', () => window.show())
