@@ -15,14 +15,15 @@ export function QuoteHistory({ observation }: { observation: Observation }) {
               {tk.code} · <time dateTime={tk.date}>{tk.date}</time>
             </div>
             {tk.excerpts.length ? (
-              tk.excerpts.map((text, i) => (
-                <blockquote
-                  key={i}
-                  className="mt-1 text-sm leading-snug wrap-anywhere text-text-primary"
-                >
-                  {text}
-                </blockquote>
-              ))
+              tk.excerpts.map((excerpt, i) =>
+                excerpt ? (
+                  <blockquote key={i} className="mt-1 text-sm leading-normal wrap-anywhere text-text-muted">
+                    {excerpt.before}<strong className="font-bold text-text-primary">{excerpt.quote}</strong>{excerpt.after}
+                  </blockquote>
+                ) : (
+                  <p key={i} className="mt-1 text-text-muted">Nieprawidłowy zakres cytatu w API.</p>
+                )
+              )
             ) : (
               <p className="mt-1 text-text-muted">Brak cytatu</p>
             )}

@@ -104,7 +104,7 @@ export function ObservationList({
   }
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col overflow-hidden rounded-xl border border-brand-accent/25 bg-surface-card xl:w-72 2xl:w-80">
+    <aside className="flex w-52 shrink-0 lg:w-64 flex-col overflow-hidden rounded-xl border border-brand-accent/25 bg-surface-card xl:w-72 2xl:w-80">
       {/* Toolbar: pending-only filter toggle + manual add button */}
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-brand-accent/20 px-3.5">
         {!isAiWorking && pendingCount > 0 ? (

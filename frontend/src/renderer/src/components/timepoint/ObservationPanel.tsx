@@ -103,7 +103,7 @@ export function ObservationPanel({
     [t.nontargetStatuses]
   )
 
-  const panelWidthClass = 'w-[340px] xl:w-[384px] 2xl:w-[420px]'
+  const panelWidthClass = 'w-80 lg:w-[340px] xl:w-96 2xl:w-[420px]'
 
   /* Empty/status states shown when AI extraction is pending, failed, or no lesion is selected */
   if (aiJobStatus === 'queued' && !draft) {

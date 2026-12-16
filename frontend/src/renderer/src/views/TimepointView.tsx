@@ -524,7 +524,7 @@ function TimepointContent({
       />
 
       {/* Three-column workspace: observations | radiology report | inspector/editor */}
-      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden">
+      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto">
         <ObservationList
           activeTimepointId={activeTimepoint.id}
           observations={isAiLocked ? [] : observations}

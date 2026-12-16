@@ -585,7 +585,7 @@ export function ReportTextViewer({
   const selectionActionLabel = isEditingObservation ? t.attachSpanLabel : t.createFromSpanLabel
 
   return (
-    <section className="relative flex min-w-[320px] flex-1 flex-col overflow-hidden rounded-xl border border-brand-accent/25 bg-surface-card">
+    <section className="relative flex min-w-56 flex-1 lg:min-w-80 flex-col overflow-hidden rounded-xl border border-brand-accent/25 bg-surface-card">
       {/* Report header bar */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-brand-accent/20 px-5">
         <div className="min-w-0">
@@ -604,7 +604,7 @@ export function ReportTextViewer({
           setFloating(null)
           setOpenPopoverRowKey(null)
         }}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pl-2.5 pr-12 text-sm leading-relaxed text-text-primary custom-scrollbar"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pl-2.5 pr-4 lg:pr-12 text-sm leading-relaxed text-text-primary custom-scrollbar"
       >
         {floating && (
           <div

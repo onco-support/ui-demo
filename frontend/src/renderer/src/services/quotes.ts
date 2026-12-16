@@ -28,12 +28,26 @@ export function reportIndex(text: string) {
     }
     return { id, startOffset: start.start, endOffset: end.end }
   }
-  function encode(span: SourceSpan): Quote {
+  function wordRange(span: SourceSpan) {
     const first = words.findIndex((w) => w.end > span.startOffset)
     let last = first
     while (last >= 0 && words[last + 1]?.start < span.endOffset) last++
     if (first < 0 || words[first].start >= span.endOffset)
       throw new Error('Zaznacz co najmniej jedno słowo opisu.')
+    return { first, last }
+  }
+  function context(span: SourceSpan) {
+    const { first, last } = wordRange(span)
+    const start = Math.max(0, first - 3)
+    const end = Math.min(words.length - 1, last + 3)
+    return {
+      before: (start > 0 ? '… ' : '') + text.slice(words[start].start, span.startOffset),
+      quote: text.slice(span.startOffset, span.endOffset),
+      after: text.slice(span.endOffset, words[end].end) + (end < words.length - 1 ? ' …' : '')
+    }
+  }
+  function encode(span: SourceSpan): Quote {
+    const { first, last } = wordRange(span)
     return {
       startLine: Math.floor(first / width) + 1,
       startWord: (first % width) + 1,
@@ -42,5 +56,5 @@ export function reportIndex(text: string) {
       text: text.slice(span.startOffset, span.endOffset).trim()
     }
   }
-  return { decode, encode }
+  return { decode, encode, context }
 }

@@ -34,6 +34,12 @@ export interface SourceSpan {
   endOffset: number
 }
 
+export interface QuoteExcerpt {
+  before: string
+  quote: string
+  after: string
+}
+
 /* History data point used by the lesion history chart */
 export type LesionHistoryRole = 'baseline' | 'nadir' | 'previous' | 'current'
 
@@ -84,5 +90,5 @@ export interface Observation extends LesionObservation {
   originTimepointId: string
   originTimepointCode?: string
   history: LesionHistoryPoint[]
-  quotes?: { code: string; date: string; excerpts: string[] }[]
+  quotes?: { code: string; date: string; excerpts: (QuoteExcerpt | null)[] }[]
 }

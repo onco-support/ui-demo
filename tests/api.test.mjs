@@ -18,6 +18,21 @@ test('5 words per virtual row, including mixed whitespace and repeated words', (
   assert.deepEqual(index.decode(index.encode(partial), 'p'), partial)
 })
 
+test('history keeps three words per side and exact emphasis even inside a token', () => {
+  const text = 'Przed: w  segmencie\nVI 12mm, a w IV 14mm.'
+  const index = reportIndex(text)
+  const startOffset = text.indexOf('12')
+  assert.deepEqual(index.context({ id: 'middle', startOffset, endOffset: startOffset + 2 }), {
+    before: '… w  segmencie\nVI ', quote: '12', after: 'mm, a w IV …'
+  })
+  assert.deepEqual(index.context({ id: 'first', startOffset: 0, endOffset: 6 }), {
+    before: '', quote: 'Przed:', after: ' w  segmencie\nVI …'
+  })
+  assert.deepEqual(index.context({ id: 'last', startOffset: text.indexOf('14'), endOffset: text.length }), {
+    before: '… a w IV ', quote: '14mm.', after: ''
+  })
+})
+
 test('both branch-24 validation envelopes reject the save with Polish errors', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch')
   for (const [status, message, pattern] of [

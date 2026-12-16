@@ -190,15 +190,13 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
                   ? 'previous'
                   : undefined
         })
-      const excerpts: string[] = []
-      point.sourceSpans.forEach((q, k) => {
-        const span = reports[j]?.index.decode(q, `${a.lesionId}:${j}:${k}`)
-        if (!span) {
-          excerpts.push('Nieprawidłowy zakres cytatu w API.')
-          return
-        }
-        excerpts.push(reports[j]!.sourceText.slice(span.startOffset, span.endOffset))
+      const index = reports[j]?.index
+      const excerpts = point.sourceSpans.map((q, k) => {
+        const span = index?.decode(q, `${a.lesionId}:${j}:${k}`)
+        if (!index || !span || !reports[j]!.sourceText.slice(span.startOffset, span.endOffset).trim())
+          return null
         if (j === idx) sourceSpans.push(span)
+        return index.context(span)
       })
       quotes.push({ date: t.date, code: tk.code, excerpts })
     })
