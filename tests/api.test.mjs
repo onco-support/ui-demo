@@ -18,19 +18,16 @@ test('5 words per virtual row, including mixed whitespace and repeated words', (
   assert.deepEqual(index.decode(index.encode(partial), 'p'), partial)
 })
 
-test('history keeps three words per side and exact emphasis even inside a token', () => {
+test('the current report keeps main and side quotes without promoting a side quote', () => {
   const text = 'Przed: w  segmencie\nVI 12mm, a w IV 14mm.'
   const index = reportIndex(text)
-  const startOffset = text.indexOf('12')
-  assert.deepEqual(index.context({ id: 'middle', startOffset, endOffset: startOffset + 2 }), {
-    before: '… w  segmencie\nVI ', quote: '12', after: 'mm, a w IV …'
-  })
-  assert.deepEqual(index.context({ id: 'first', startOffset: 0, endOffset: 6 }), {
-    before: '', quote: 'Przed:', after: ' w  segmencie\nVI …'
-  })
-  assert.deepEqual(index.context({ id: 'last', startOffset: text.indexOf('14'), endOffset: text.length }), {
-    before: '… a w IV ', quote: '14mm.', after: ''
-  })
+  const main = { startLine: 1, startWord: 5, endLine: 1, endWord: 5, text: '12' }
+  const side = { startLine: 2, startWord: 4, endLine: 2, endWord: 4, text: '14' }
+  const spans = index.decodeSpans([main, side], 'lesion:0')
+  assert.deepEqual(spans.map(s => [text.slice(s.startOffset, s.endOffset), s.isMain]), [
+    ['12', true], ['14', false]
+  ])
+  assert.deepEqual(index.decodeSpans([{ ...main, startWord: 0 }, side], 'lesion:0'), [spans[1]])
 })
 
 test('study and summary keep sections, use the earliest mention, and place unquoted rows last', () => {

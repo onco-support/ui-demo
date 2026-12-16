@@ -18,7 +18,6 @@ import {
   updateTimepointUnequivocalProgression
 } from '../services/api'
 import useSWR from 'swr'
-import { reportIndex } from '../services/quotes'
 import type { Observation } from '../types/observation'
 import type { TimepointBundle } from '../types/timepoint'
 
@@ -275,13 +274,7 @@ function TimepointContent({
 
   const updateSpans = (spans: Observation['sourceSpans']): void => {
     if (!draft) return
-    const index = reportIndex(bundle.reportMeta.sourceText)
-    handlePatchDraft({
-      sourceSpans: spans,
-      quotes: draft.quotes?.map((tk) => tk.code === activeTimepoint.code
-        ? { ...tk, excerpts: spans.map(index.context) }
-        : tk)
-    })
+    handlePatchDraft({ sourceSpans: spans })
   }
 
   const handleAttachSpan = (startOffset: number, endOffset: number): void => {

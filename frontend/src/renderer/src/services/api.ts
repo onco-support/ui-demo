@@ -140,17 +140,11 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
   if (idx < 0) throw new Error('Nie znaleziono badania w tej linii leczenia.')
   const active = studies[idx]
   const patientPath = `/patients/${id(treatment.patientId)}`
-  const [patient, options, reports] = await Promise.all([
+  const [patient, options, report] = await Promise.all([
     request<Patient>(patientPath),
     request<{ items: TreatmentOption[] }>(`${patientPath}/treatments`),
-    Promise.all(
-      studies.map(async (t) => {
-        if (t.id !== key && !t.lesionAssessments.some((a) => a.sourceSpans.length)) return null
-        return indexedReport(t)
-      })
-    )
+    indexedReport(active)
   ])
-  const report = reports[idx]!
   const nadir = studies
     .slice(0, idx + 1)
     .find((t) => t.diameterSum !== null && t.diameterSum === active.nadirSumToDate)
@@ -172,38 +166,28 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
     const lesion = treatment.lesions.find((l) => l.id === a.lesionId)
     if (!lesion) throw new Error('Brak powiązania obserwacji ze zmianą.')
     const history: Observation['history'] = []
-    const quotes: NonNullable<Observation['quotes']> = []
-    const sourceSpans: Observation['sourceSpans'] = []
-    studies.forEach((t, j) => {
+    for (let j = 0; j <= idx; j++) {
+      const t = studies[j]
       const point = t.lesionAssessments.find((m) => m.lesionId === a.lesionId)
-      if (!point) return
+      if (!point) continue
       const tk = timepoints[j]
-      if (j <= idx)
-        history.push({
-          timepointId: t.id,
-          date: t.date,
-          diameterMm: axis(point, a.isLymphNode) ?? undefined,
-          nontargetStatus: presence(point),
-          role: tk.isCurrent
-            ? 'current'
-            : tk.isBaseline
-              ? 'baseline'
-              : tk.isNadir
-                ? 'nadir'
-                : tk.isPrevious
-                  ? 'previous'
-                  : undefined
-        })
-      const index = reports[j]?.index
-      const excerpts = point.sourceSpans.map((q, k) => {
-        const span = index?.decode(q, `${a.lesionId}:${j}:${k}`)
-        if (!index || !span) return null
-        // Branch 24 sends main_quote first. Never promote a side quote if decoding the main one fails.
-        if (j === idx) sourceSpans.push({ ...span, isMain: k === 0 })
-        return index.context(span)
+      history.push({
+        timepointId: t.id,
+        date: t.date,
+        diameterMm: axis(point, a.isLymphNode) ?? undefined,
+        nontargetStatus: presence(point),
+        role: tk.isCurrent
+          ? 'current'
+          : tk.isBaseline
+            ? 'baseline'
+            : tk.isNadir
+              ? 'nadir'
+              : tk.isPrevious
+                ? 'previous'
+                : undefined
       })
-      quotes.push({ date: t.date, code: tk.code, excerpts })
-    })
+    }
+    const sourceSpans = report.index.decodeSpans(a.sourceSpans, `${a.lesionId}:${idx}`)
     return {
       id: a.lesionId,
       lesionId: a.lesionId,
@@ -223,7 +207,6 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
       nontargetStatus: presence(a),
       notes: a.notes ?? '',
       sourceSpans,
-      quotes,
       history
     }
   })

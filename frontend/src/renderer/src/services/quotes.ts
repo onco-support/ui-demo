@@ -57,15 +57,12 @@ export function reportIndex(text: string) {
       throw new Error('Zaznacz co najmniej jedno słowo opisu.')
     return { first, last }
   }
-  function context(span: SourceSpan) {
-    const { first, last } = wordRange(span)
-    const start = Math.max(0, first - 3)
-    const end = Math.min(words.length - 1, last + 3)
-    return {
-      before: (start > 0 ? '… ' : '') + text.slice(words[start].start, span.startOffset),
-      quote: text.slice(span.startOffset, span.endOffset),
-      after: text.slice(span.endOffset, words[end].end) + (end < words.length - 1 ? ' …' : '')
-    }
+  function decodeSpans(quotes: Quote[], prefix: string): SourceSpan[] {
+    return quotes.flatMap((quote, i) => {
+      const span = decode(quote, `${prefix}:${i}`)
+      // Branch 24 sends main_quote first. Never promote a side quote if decoding the main one fails.
+      return span ? [{ ...span, isMain: i === 0 }] : []
+    })
   }
   function encode(span: SourceSpan): Quote {
     const { first, last } = wordRange(span)
@@ -77,5 +74,5 @@ export function reportIndex(text: string) {
       text: text.slice(span.startOffset, span.endOffset).trim()
     }
   }
-  return { decode, encode, context }
+  return { decode, encode, decodeSpans }
 }

@@ -15,8 +15,6 @@ import type {
   Organ
 } from '../../types/observation'
 
-import { QuoteHistory } from './QuoteHistory'
-
 interface ObservationPanelProps {
   activeTimepointId: string
   isBaseline: boolean
@@ -319,8 +317,6 @@ export function ObservationPanel({
             </div>
           )}
 
-          <QuoteHistory key={draft.lesionId} observation={draft} />
-
           <div className="border-t border-brand-accent/15 pt-3">
             <div className="text-xs font-medium text-text-muted">{t.notesLabel}</div>
             <p className="whitespace-pre-wrap wrap-anywhere text-xs leading-relaxed text-text-primary">
@@ -581,8 +577,6 @@ export function ObservationPanel({
               </div>
             </div>
           )}
-
-          <QuoteHistory key={draft.lesionId} observation={draft} />
 
           <div>
             <label className="mb-1 block text-xs font-medium text-text-muted">{t.notesLabel}</label>
