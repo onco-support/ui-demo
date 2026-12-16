@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { reportIndex } from '../frontend/src/renderer/src/services/quotes.ts'
+import { request } from '../frontend/src/renderer/src/services/http.ts'
+
+test('5 words per virtual row, including mixed whitespace and repeated words', () => {
+  const text = 'Ala ma\n\nkota i psa.\r\nAla ma dwa koty.'
+  const index = reportIndex(text)
+  const span = index.decode({ startLine: 1, startWord: 5, endLine: 2, endWord: 1 }, 'test')
+  assert.equal(text.slice(span.startOffset, span.endOffset), 'psa.\r\nAla')
+  assert.deepEqual(index.decode(index.encode(span), 'test'), span)
+  assert.equal(index.decode({ startLine: 1, startWord: 6, endLine: 2, endWord: 1 }, 'test'), null)
+  const partial = {
+    startOffset: text.indexOf('koty'),
+    endOffset: text.indexOf('koty') + 3,
+    id: 'p'
+  }
+  assert.deepEqual(index.decode(index.encode(partial), 'p'), partial)
+})
+
+test('both branch-24 validation envelopes reject the save with Polish errors', async (t) => {
+  const mock = t.mock.method(globalThis, 'fetch')
+  for (const [status, message, pattern] of [
+    [422, 'At most 2 target lesions per organ are allowed.', /maksymalnie 2/],
+    [400, 'RECIST 1.1 allows a maximum of 2 target lesions per organ (X)', /maksymalnie 2/],
+    [400, 'RECIST 1.1 allows a maximum of 5 target lesions at baseline', /maksymalnie 5/]
+  ]) {
+    mock.mock.mockImplementation(async () => Response.json({ error: { message } }, { status }))
+    await assert.rejects(request('/timepoints/test/lesions', 'POST', {}), pattern)
+  }
+})
