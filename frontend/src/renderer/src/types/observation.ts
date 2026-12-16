@@ -32,6 +32,7 @@ export interface SourceSpan {
   id: string
   startOffset: number
   endOffset: number
+  isMain?: boolean
 }
 
 export interface QuoteExcerpt {

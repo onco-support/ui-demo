@@ -408,8 +408,9 @@ export function ReportTextViewer({
   const baseSpans = useMemo(
     () =>
       observations.flatMap((obs) =>
-        obs.sourceSpans.map((span) => ({
+        obs.sourceSpans.map((span, index) => ({
           ...span,
+          isMain: span.isMain ?? index === 0,
           observationId: obs.id,
           observationName: obs.name || untitled,
           verificationStatus: obs.verificationStatus
@@ -418,22 +419,7 @@ export function ReportTextViewer({
     [observations, untitled]
   )
 
-  const highlightedSpans = useMemo(
-    () =>
-      baseSpans
-        .filter(
-          (s) =>
-            s.observationId === selectedObservationId || s.observationId === hoveredObservationId
-        )
-        .map((s) => ({
-          ...s,
-          isSelected: s.observationId === selectedObservationId,
-          isHovered: s.observationId === hoveredObservationId
-        })),
-    [baseSpans, selectedObservationId, hoveredObservationId]
-  )
-
-  /* Measures vertical positions of all span starts and groups same-line spans into single margin rows */
+  /* A margin dot follows the rendered first character of each main quote, not its measurement. */
   const recomputeDots = useCallback(() => {
     const bodyEl = textBodyRef.current
     if (!bodyEl || baseSpans.length === 0) {
@@ -446,6 +432,7 @@ export function ReportTextViewer({
     const rawEntries: { top: number; dot: MarginDotItem }[] = []
 
     for (const span of baseSpans) {
+      if (!span.isMain) continue
       const paraEl = paraEls.find((el) => {
         const start = Number(el.dataset.paraStart)
         const end = Number(el.dataset.paraEnd)
@@ -509,18 +496,17 @@ export function ReportTextViewer({
   }, [recomputeDots, sourceText])
 
   /* Smoothly scrolls highlighted span into view when selecting an observation or clicking a linked quote */
+  const activeStart = baseSpans.find(
+    (s) => s.observationId === selectedObservationId && (scrollTarget ? s.id === scrollTarget.spanId : s.isMain)
+  )?.startOffset
   useEffect(() => {
-    if (!scrollContainerRef.current) return
-    const selector = scrollTarget
-      ? `[data-span-id="${scrollTarget.spanId}"]`
-      : selectedObservationId
-        ? `[data-obs-id="${selectedObservationId}"]`
-        : null
-
-    if (!selector) return
-    const targetEl = scrollContainerRef.current.querySelector<HTMLElement>(selector)
-    targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [selectedObservationId, scrollTarget])
+    if (activeStart === undefined) return
+    const target = textBodyRef.current?.querySelector(`[data-quote-start="${activeStart}"]`)
+    target?.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    })
+  }, [selectedObservationId, scrollTarget, activeStart])
 
   /* Positions a floating "+" action button near the user's text selection inside the scroll area */
   const handleMouseUp = useCallback(() => {
@@ -568,7 +554,13 @@ export function ReportTextViewer({
     const rawLeft = rangeRect.left - containerRect.left + rangeRect.width / 2
     const left = Math.min(Math.max(rawLeft, minLeft), maxLeft)
 
-    setFloating({ startOffset, endOffset, top, left })
+    const quote = sourceText.slice(startOffset, endOffset)
+    setFloating({
+      startOffset: endOffset - quote.trimStart().length,
+      endOffset: startOffset + quote.trimEnd().length,
+      top,
+      left
+    })
   }, [selectionDisabled, sourceText])
 
   const handleConfirmSelection = (): void => {
@@ -647,10 +639,9 @@ export function ReportTextViewer({
             ))}
           </div>
 
-          {/* Paragraph text segmented by active/hovered highlight boundaries */}
-          <div ref={textBodyRef} className="min-w-0 flex-1 space-y-4">
+          <div ref={textBodyRef} className="flex min-w-0 flex-1 flex-col gap-4 wrap-anywhere">
             {paragraphs.map((para) => {
-              const paraHighlightedSpans = highlightedSpans.filter(
+              const paraHighlightedSpans = baseSpans.filter(
                 (s) => s.endOffset > para.start && s.startOffset < para.end
               )
 
@@ -679,22 +670,24 @@ export function ReportTextViewer({
                       return <React.Fragment key={segStart}>{segText}</React.Fragment>
                     }
 
-                    const hoveredHit = covering.find((s) => s.isHovered)
-                    const selectedHit = covering.find((s) => s.isSelected)
+                    const hoveredHit = covering.find((s) => s.observationId === hoveredObservationId)
+                    const selectedHit = covering.find((s) => s.observationId === selectedObservationId)
                     const targetSpan = hoveredHit ?? selectedHit ?? covering[0]
-
                     const markBgClass = hoveredHit
                       ? 'bg-brand-accent/35'
-                      : isEditingObservation
-                        ? 'bg-status-action-soft'
-                        : 'bg-brand-accent/20'
+                      : !selectedHit
+                        ? 'bg-transparent'
+                        : isEditingObservation
+                          ? 'bg-status-action-soft'
+                          : 'bg-brand-accent/20'
 
                     return (
                       <mark
                         key={segStart}
                         data-obs-id={targetSpan.observationId}
                         data-span-id={targetSpan.id}
-                        className={`rounded-xs text-text-primary transition-colors ${markBgClass}`}
+                        data-quote-start={segStart}
+                        className={`rounded-xs font-bold text-text-primary transition-colors ${markBgClass}`}
                       >
                         {segText}
                       </mark>

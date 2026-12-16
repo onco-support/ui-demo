@@ -253,7 +253,7 @@ function TimepointContent({
         notEvaluated: false,
         nontargetStatus: 'present',
         notes: '',
-        sourceSpans: initialSpan ? [{ id: `sp_${stamp}`, ...initialSpan }] : [],
+        sourceSpans: initialSpan ? [{ id: `sp_${stamp}`, ...initialSpan, isMain: true }] : [],
         history: []
       }
       setSelectedObsId(fresh.id)
@@ -280,14 +280,19 @@ function TimepointContent({
     if (duplicate) return
 
     handlePatchDraft({
-      sourceSpans: [...draft.sourceSpans, { id: `sp_${Date.now()}`, startOffset, endOffset }]
+      sourceSpans: [
+        ...draft.sourceSpans,
+        { id: `sp_${Date.now()}`, startOffset, endOffset, isMain: !draft.sourceSpans.length }
+      ]
     })
   }
 
   const handleRemoveSpan = (spanId: string): void => {
     if (!draft) return
     handlePatchDraft({
-      sourceSpans: draft.sourceSpans.filter((s) => s.id !== spanId)
+      sourceSpans: draft.sourceSpans
+        .filter((s) => s.id !== spanId)
+        .map((s, i) => ({ ...s, isMain: i === 0 }))
     })
   }
 

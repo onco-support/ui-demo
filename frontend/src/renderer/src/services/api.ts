@@ -195,7 +195,8 @@ export async function fetchTimepointBundle(key: string): Promise<TimepointBundle
         const span = index?.decode(q, `${a.lesionId}:${j}:${k}`)
         if (!index || !span || !reports[j]!.sourceText.slice(span.startOffset, span.endOffset).trim())
           return null
-        if (j === idx) sourceSpans.push(span)
+        // Branch 24 sends main_quote first. Never promote a side quote if decoding the main one fails.
+        if (j === idx) sourceSpans.push({ ...span, isMain: k === 0 })
         return index.context(span)
       })
       quotes.push({ date: t.date, code: tk.code, excerpts })
