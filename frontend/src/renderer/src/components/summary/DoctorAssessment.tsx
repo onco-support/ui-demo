@@ -53,6 +53,7 @@ function AssessmentForm({ previous, onChange }: Pick<Props, 'onChange'> & { prev
         Notatka lekarza (wymagana)
         <textarea
           required
+          aria-describedby="override-warning"
           rows={3}
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -102,8 +103,13 @@ export function DoctorAssessment({ value, onChange, disabled }: Props) {
     <section aria-label="Ocena lekarza" className="rounded-lg border border-brand-accent/40 p-3 text-xs">
       <div className="flex flex-col gap-2.5">
         <h3 className="text-sm font-semibold">Ocena lekarza</h3>
-        <p className="leading-normal text-text-muted">
-          Ocena i notatka znikną po odświeżeniu lub opuszczeniu podsumowania.
+        {value.mode === 'editing' && (
+          <p className="text-sm leading-normal text-text-muted">
+            Aby zmienić wynik kalkulatora, wpisz uzasadnienie w notatce.
+          </p>
+        )}
+        <p id="override-warning" className="text-sm leading-normal text-status-error">
+          Backend nie obsługuje jeszcze zapisu oceny lekarza ani notatki. Obie znikną po odświeżeniu lub opuszczeniu podsumowania.
         </p>
         {value.mode === 'editing' ? (
           <AssessmentForm previous={value.previous} onChange={onChange} />
