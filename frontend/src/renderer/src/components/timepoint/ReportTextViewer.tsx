@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Plus } from 'lucide-react'
 import { TEXTS } from '../../constants/texts'
 import { Button } from '../ui/Button'
+import { QuoteControls } from './QuoteControls'
 import type { Observation, VerificationStatus } from '../../types/observation'
 
 interface ReportTextViewerProps {
@@ -18,6 +19,8 @@ interface ReportTextViewerProps {
   selectionDisabled?: boolean
   onSelectObservation: (id: string) => void
   onHoverObservation: (id: string | null) => void
+  onRemoveSpan: (spanId: string) => void
+  onFocusSpan: (spanId: string) => void
   onAttachSpanToActive: (startOffset: number, endOffset: number) => void
   onCreateObservationFromSpan: (startOffset: number, endOffset: number) => void
 }
@@ -358,6 +361,8 @@ export function ReportTextViewer({
   selectionDisabled = false,
   onSelectObservation,
   onHoverObservation,
+  onRemoveSpan,
+  onFocusSpan,
   onAttachSpanToActive,
   onCreateObservationFromSpan
 }: ReportTextViewerProps): React.JSX.Element {
@@ -496,9 +501,9 @@ export function ReportTextViewer({
   }, [recomputeDots, sourceText])
 
   /* Smoothly scrolls highlighted span into view when selecting an observation or clicking a linked quote */
-  const activeStart = baseSpans.find(
-    (s) => s.observationId === selectedObservationId && (scrollTarget ? s.id === scrollTarget.spanId : s.isMain)
-  )?.startOffset
+  const selectedSpans = observations.find((obs) => obs.id === selectedObservationId)?.sourceSpans ?? []
+  const activeSpan = selectedSpans.find((s) => s.id === scrollTarget?.spanId) ?? selectedSpans[0]
+  const activeStart = activeSpan?.startOffset
   useEffect(() => {
     if (activeStart === undefined) return
     const target = textBodyRef.current?.querySelector(`[data-quote-start="${activeStart}"]`)
@@ -507,6 +512,10 @@ export function ReportTextViewer({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     })
   }, [selectedObservationId, scrollTarget, activeStart])
+
+  useEffect(() => {
+    setFloating(null)
+  }, [selectedObservationId, isEditingObservation, scrollTarget])
 
   /* Positions a floating "+" action button near the user's text selection inside the scroll area */
   const handleMouseUp = useCallback(() => {
@@ -587,6 +596,16 @@ export function ReportTextViewer({
           </p>
         </div>
       </div>
+
+      {selectedObservationId && !selectionDisabled && (
+        <QuoteControls
+          spans={selectedSpans}
+          active={activeSpan}
+          editing={isEditingObservation}
+          onFocus={onFocusSpan}
+          onRemove={onRemoveSpan}
+        />
+      )}
 
       {/* Scrollable report body with margin dots, floating selection action, and span highlights */}
       <div
@@ -672,7 +691,8 @@ export function ReportTextViewer({
 
                     const hoveredHit = covering.find((s) => s.observationId === hoveredObservationId)
                     const selectedHit = covering.find((s) => s.observationId === selectedObservationId)
-                    const targetSpan = hoveredHit ?? selectedHit ?? covering[0]
+                    const focused = covering.find((s) => s.id === activeSpan?.id)
+                    const targetSpan = focused ?? hoveredHit ?? selectedHit ?? covering[0]
                     const markBgClass = hoveredHit
                       ? 'bg-brand-accent/35'
                       : !selectedHit
@@ -687,7 +707,8 @@ export function ReportTextViewer({
                         data-obs-id={targetSpan.observationId}
                         data-span-id={targetSpan.id}
                         data-quote-start={segStart}
-                        className={`rounded-xs font-bold text-text-primary transition-colors ${markBgClass}`}
+                        data-focused={focused && selectedSpans.length > 1 ? 'true' : undefined}
+                        className={`rounded-xs font-bold text-text-primary transition-colors data-focused:underline data-focused:underline-offset-4 ${markBgClass}`}
                       >
                         {segText}
                       </mark>

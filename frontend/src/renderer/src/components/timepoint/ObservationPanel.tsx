@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { AlertCircle, AlertTriangle, Check, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Check, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { RECIST } from '../../constants/recist'
 import { TEXTS } from '../../constants/texts'
 import { Button } from '../ui/Button'
@@ -20,7 +20,6 @@ import { QuoteHistory } from './QuoteHistory'
 interface ObservationPanelProps {
   activeTimepointId: string
   isBaseline: boolean
-  sourceText: string
   aiJobStatus: AiJobStatus
   draft: Observation | null
   isEditing: boolean
@@ -31,8 +30,6 @@ interface ObservationPanelProps {
   missingPrimaryDimension: boolean
   onStartEdit: () => void
   onChangeDraft: (patch: Partial<Observation>) => void
-  onRemoveSpan: (spanId: string) => void
-  onFocusSpan: (spanId: string) => void
   onAccept: () => void
   onRequestCancel: () => void
   onRequestDeleteOrReject: () => void
@@ -54,7 +51,6 @@ function parseIntegerMm(raw: string): number | null | undefined {
 export function ObservationPanel({
   activeTimepointId,
   isBaseline,
-  sourceText,
   aiJobStatus,
   draft,
   isEditing,
@@ -65,8 +61,6 @@ export function ObservationPanel({
   missingPrimaryDimension,
   onStartEdit,
   onChangeDraft,
-  onRemoveSpan,
-  onFocusSpan,
   onAccept,
   onRequestCancel,
   onRequestDeleteOrReject,
@@ -229,7 +223,7 @@ export function ObservationPanel({
       </div>
 
       {!isEditing ? (
-        /* Read-only details view with chart and clickable source quotes */
+        /* Read-only details view with chart and quote history */
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 custom-scrollbar">
           <LesionHistoryChart
             type={draft.type}
@@ -294,7 +288,7 @@ export function ObservationPanel({
                       <div className="flex h-5 items-center gap-1.5 text-xs font-medium text-text-muted">
                         <span className="whitespace-nowrap">{t.longAxisLabel}</span>
                         {!draft.isLymphNode && (
-                          <span className="shrink-0 rounded bg-surface-page px-1.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong">
+                          <span className="shrink-0 rounded bg-surface-page px-0.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong lg:px-1.5">
                             {t.recistPrimaryTag}
                           </span>
                         )}
@@ -310,7 +304,7 @@ export function ObservationPanel({
                       <div className="flex h-5 items-center gap-1.5 text-xs font-medium text-text-muted">
                         <span className="whitespace-nowrap">{t.shortAxisLabel}</span>
                         {draft.isLymphNode && (
-                          <span className="shrink-0 rounded bg-surface-page px-1.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong">
+                          <span className="shrink-0 rounded bg-surface-page px-0.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong lg:px-1.5">
                             {t.recistPrimaryTag}
                           </span>
                         )}
@@ -326,31 +320,6 @@ export function ObservationPanel({
           )}
 
           <QuoteHistory key={draft.lesionId} observation={draft} />
-          <div className="space-y-2 border-t border-brand-accent/15 pt-3">
-            <span className="block text-xs font-medium text-text-muted">
-              {t.linkedSpansTitle} ({draft.sourceSpans.length})
-            </span>
-
-            {draft.sourceSpans.length === 0 ? (
-              <p className="text-xs italic text-text-muted">{t.linkedSpansEmptyRead}</p>
-            ) : (
-              <div className="space-y-1.5">
-                {draft.sourceSpans.map((span) => (
-                  <button
-                    key={span.id}
-                    type="button"
-                    onClick={() => onFocusSpan(span.id)}
-                    title={t.focusSpanTitle}
-                    className="block w-full cursor-pointer rounded-lg border border-brand-accent/25 bg-surface-page/50 px-3 py-2 text-left text-xs leading-relaxed text-text-primary transition-colors hover:border-brand-accent hover:bg-surface-page"
-                  >
-                    <span className="whitespace-pre-wrap wrap-break-word">
-                      „{sourceText.slice(span.startOffset, span.endOffset)}”
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
           <div className="border-t border-brand-accent/15 pt-3">
             <div className="text-xs font-medium text-text-muted">{t.notesLabel}</div>
@@ -552,7 +521,7 @@ export function ObservationPanel({
                           {t.longAxisLabel}
                         </label>
                         {!draft.isLymphNode && (
-                          <span className="shrink-0 rounded bg-surface-page px-1.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong">
+                          <span className="shrink-0 rounded bg-surface-page px-0.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong lg:px-1.5">
                             {t.recistPrimaryTag}
                           </span>
                         )}
@@ -581,7 +550,7 @@ export function ObservationPanel({
                           {t.shortAxisLabel}
                         </label>
                         {draft.isLymphNode && (
-                          <span className="shrink-0 rounded bg-surface-page px-1.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong">
+                          <span className="shrink-0 rounded bg-surface-page px-0.5 py-0.5 text-xs font-semibold leading-none text-brand-primary-strong lg:px-1.5">
                             {t.recistPrimaryTag}
                           </span>
                         )}
@@ -613,48 +582,7 @@ export function ObservationPanel({
             </div>
           )}
 
-          {/* Linked report quotes with click-to-focus and detach controls */}
           <QuoteHistory key={draft.lesionId} observation={draft} />
-          <div className="space-y-2 border-t border-brand-accent/15 pt-3">
-            <span className="block text-xs font-medium text-text-muted">
-              {t.linkedSpansTitle} ({draft.sourceSpans.length})
-            </span>
-
-            {draft.sourceSpans.length === 0 ? (
-              <div className="space-y-1 text-xs text-text-muted">
-                <p className="italic">{t.linkedSpansEmpty}</p>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {draft.sourceSpans.map((span) => (
-                  <div
-                    key={span.id}
-                    className="flex items-start justify-between gap-2 rounded-lg border border-status-action/25 bg-status-action-soft/65 px-3 py-2 text-xs text-text-primary"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onFocusSpan(span.id)}
-                      title={t.focusSpanTitle}
-                      className="min-w-0 flex-1 cursor-pointer rounded text-left leading-relaxed hover:underline"
-                    >
-                      <span className="whitespace-pre-wrap wrap-break-word">
-                        „{sourceText.slice(span.startOffset, span.endOffset)}”
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveSpan(span.id)}
-                      title={t.removeSpanLabel}
-                      aria-label={t.removeSpanLabel}
-                      className="shrink-0 cursor-pointer rounded p-0.5 text-text-muted transition-colors hover:text-status-error"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-text-muted">{t.notesLabel}</label>
@@ -671,7 +599,7 @@ export function ObservationPanel({
       )}
 
       {/* Action footer: destructive delete/reject on the left, mode/save buttons on the right */}
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-t border-brand-accent/20 bg-surface-page/40 px-4">
+      <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-1 border-t border-brand-accent/20 bg-surface-page/40 px-2 py-2 lg:px-4">
         {canDelete ? (
           <Button
             variant="ghost"

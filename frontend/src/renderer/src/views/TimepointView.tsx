@@ -18,6 +18,7 @@ import {
   updateTimepointUnequivocalProgression
 } from '../services/api'
 import useSWR from 'swr'
+import { reportIndex } from '../services/quotes'
 import type { Observation } from '../types/observation'
 import type { TimepointBundle } from '../types/timepoint'
 
@@ -272,6 +273,17 @@ function TimepointContent({
     setIsDirty(true)
   }
 
+  const updateSpans = (spans: Observation['sourceSpans']): void => {
+    if (!draft) return
+    const index = reportIndex(bundle.reportMeta.sourceText)
+    handlePatchDraft({
+      sourceSpans: spans,
+      quotes: draft.quotes?.map((tk) => tk.code === activeTimepoint.code
+        ? { ...tk, excerpts: spans.map(index.context) }
+        : tk)
+    })
+  }
+
   const handleAttachSpan = (startOffset: number, endOffset: number): void => {
     if (!draft) return
     const duplicate = draft.sourceSpans.some(
@@ -279,21 +291,19 @@ function TimepointContent({
     )
     if (duplicate) return
 
-    handlePatchDraft({
-      sourceSpans: [
-        ...draft.sourceSpans,
-        { id: `sp_${Date.now()}`, startOffset, endOffset, isMain: !draft.sourceSpans.length }
-      ]
-    })
+    const id = `sp_${Date.now()}`
+    updateSpans([...draft.sourceSpans, { id, startOffset, endOffset, isMain: !draft.sourceSpans.length }])
+    handleFocusSpan(id)
   }
 
   const handleRemoveSpan = (spanId: string): void => {
     if (!draft) return
-    handlePatchDraft({
-      sourceSpans: draft.sourceSpans
+    updateSpans(
+      draft.sourceSpans
         .filter((s) => s.id !== spanId)
         .map((s, i) => ({ ...s, isMain: i === 0 }))
-    })
+    )
+    setScrollTarget(null)
   }
 
   /* Increments sequence counter so clicking the same linked quote twice still triggers scroll */
@@ -331,6 +341,7 @@ function TimepointContent({
       await onSaved(updated)
       const saved = updated.observations.find((o) => o.id === savedId) ?? null
       setDraft(saved)
+      setScrollTarget(null)
       setSelectedObsId(saved?.id ?? null)
       setIsEditing(false)
       setIsNewDraft(false)
@@ -359,6 +370,7 @@ function TimepointContent({
     }
 
     setDraft({ ...original })
+    setScrollTarget(null)
     setIsEditing(false)
     setIsDirty(false)
   }
@@ -558,6 +570,8 @@ function TimepointContent({
           selectionDisabled={isAiLocked}
           onSelectObservation={selectObservationById}
           onHoverObservation={setHoveredObsId}
+          onRemoveSpan={handleRemoveSpan}
+          onFocusSpan={handleFocusSpan}
           onAttachSpanToActive={handleAttachSpan}
           onCreateObservationFromSpan={(startOffset, endOffset) =>
             startNewObservation({ startOffset, endOffset })
@@ -567,7 +581,6 @@ function TimepointContent({
         <ObservationPanel
           activeTimepointId={activeTimepoint.id}
           isBaseline={Boolean(activeTimepoint.isBaseline)}
-          sourceText={bundle.reportMeta.sourceText}
           aiJobStatus={job}
           draft={draft}
           isEditing={isEditing}
@@ -578,8 +591,6 @@ function TimepointContent({
           missingPrimaryDimension={missingPrimaryDimension}
           onStartEdit={() => setIsEditing(true)}
           onChangeDraft={handlePatchDraft}
-          onRemoveSpan={handleRemoveSpan}
-          onFocusSpan={handleFocusSpan}
           onAccept={handleAcceptDraft}
           onRequestCancel={handleRequestCancel}
           onRequestDeleteOrReject={handleRequestDeleteOrReject}
